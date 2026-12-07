@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمون‌یار خانواده</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b6cb0">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7fb;--fg:#1c2230;--cd:#fff;--pr:#2b6cb0;--ok:#2f855a;--bd:#d9deea;--er:#c53030}
+@media(prefers-color-scheme:dark){:root{--bg:#141821;--fg:#e8ebf3;--cd:#1e2430;--pr:#3b7bc4;--ok:#5fd08f;--bd:#333b4d;--er:#ff7b7b}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.7 Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}
+#app{max-width:780px;margin:auto;padding:14px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:9px 12px}
+textarea{width:100%;min-height:90px}input,select{width:100%;margin:3px 0}button{cursor:pointer}
+.pri,.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{padding:20px;text-align:center;font-size:18px}.card small{display:block;opacity:.7}
+.big{width:100%;padding:16px;font-size:18px;margin:8px 0}
+.opt{display:block;width:100%;text-align:right;margin:8px 0;padding:13px}
+.q{font-size:19px;margin:14px 0;white-space:pre-wrap}
+.row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.row>*{flex:1;min-width:90px}
+.box{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ok{color:var(--ok)}.no{color:var(--er)}.sm{font-size:14px;opacity:.8}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tabs button{flex:1}
+input[type=checkbox]{width:auto;margin:0 0 0 6px}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:right}
+</style></head><body><div id="app"></div>
+<script>
+const SUBJ=['ریاضی','علوم تجربی','قرآن','فارسی','نگارش','پیام‌های آسمان','از من تا خدا','مطالعات اجتماعی','کار و فناوری','تفکر و سبک زندگی','عربی','زبان انگلیسی'];
+const L=['الف','ب','ج','د','ه','و'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s??'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F\u200c]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim().toLowerCase();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const dnOf=ms=>Math.floor((ms-new Date(ms).getTimezoneOffset()*6e4)/864e5);
+const dnDate=dn=>dn*864e5+new Date().getTimezoneOffset()*6e4+432e5;
+const wdOf=dn=>(dn+5)%7;
+const DN=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const day=()=>dnOf(Date.now());
+const shf=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const fd=t=>new Date(t).toLocaleDateString('fa-IR');
+const sgq=q=>norm([q.g,q.s,q.c,q.q,(q.o||[]).join('|'),q.a].join('#'));
+function load(){try{const r=localStorage.getItem('azy');if(r)return JSON.parse(r)}catch(e){}
+return{pin:'',st:[1,2,3].map(i=>({id:'s'+i,name:'دانش‌آموز '+i,g:8,pin:''})),qs:[],at:[],bx:{},cfg:{n:10,lb:0}}}
+function save(){try{localStorage.setItem('azy',JSON.stringify(D))}catch(e){alert('ذخیره نشد؛ فضا پر است. از بخش پشتیبان‌گیری فایل بگیرید.')}}
+let D=load();D.as=D.as||[];D.pl=D.pl||{};let S={v:'home',m:{g:8,s:'',c:''}};
+const $=id=>document.getElementById(id);
+const me=()=>D.st.find(s=>s.id==S.u);
+function R(){$('app').innerHTML=V[S.v]();if(S.v=='exam')tick();if(S.v=='stu'&&$('xs'))fillCh();if(S.v=='par'&&$('qt'))qtype()}
+function go(v,x){S={...S,v,...x};R();scrollTo(0,0)}
+const back=()=>go(S.rb||'home');
+const hdr=(t,f="go('home')")=>`<div class=bar><h2>${esc(t)}</h2><button onclick="${f}">↩ بازگشت</button></div>`;
+const pinok=(a,b)=>norm(a)==norm(b);
+function login(id){const s=D.st.find(x=>x.id==id);if(s.pin&&!pinok(prompt('رمز '+s.name),s.pin))return alert('رمز نادرست');S.rb='home';go('stu',{u:id})}
+function parentLogin(){if(!D.pin){const p=prompt('برای بخش والدین یک رمز تعیین کنید');if(!p)return;D.pin=p;save()}else if(!pinok(prompt('رمز والدین'),D.pin))return alert('رمز نادرست');go('par',{t:'rep'})}
+/* ---------- scoring ---------- */
+function sc(t){const T=t.it.length;let s=0,c=0,w=0,b=0,pd=0;t.it.forEach(x=>{if(x.ok===null)pd++;else if(x.ok===-1)b++;else if(x.ok>=1){c++;s++}else{w++;s+=x.ok}});return{n:T?(s/T*20).toFixed(1):'0',p:T?Math.round(s/T*100):0,c,w,b,pd}}
+const chk=(q,a)=>a===undefined||a===''?-1:q.t=='es'?null:q.t=='mc'?(a==q.a?1:0):(String(q.a).split('|').some(x=>norm(x)==norm(a))?1:0);
+const ansTxt=q=>q.t=='mc'?(q.o[q.a]??''):q.a;
+function boxUpd(u,id,r){const b=(D.bx[u]=D.bx[u]||{});const e=b[id]||{b:0};e.b=r?Math.min(e.b+1,3):0;e.due=day()+(r?[1,3,7,14][e.b]:1);b[id]=e}
+function weak(u){const m={};D.at.filter(t=>t.u==u).forEach(t=>t.it.forEach(x=>{if(x.ok===null)return;const k=x.s+' / '+(x.c||'—');(m[k]=m[k]||[0,0]);m[k][1]++;if(x.ok===1)m[k][0]++}));return Object.entries(m).map(([k,v])=>[k,v[0]/v[1],v[1]]).filter(x=>x[2]>=2&&x[1]<1).sort((a,b)=>a[1]-b[1]).slice(0,3)}
+/* ---------- bank ---------- */
+function mkq(x,m){const q={id:uid(),g:m.g,s:m.s,c:m.c,t:x.t,q:x.q,o:x.o||[],a:x.a,e:x.e||'',d:x.d||2,src:x.src||'ورود دستی',dt:Date.now()};q.sg=sgq(q);return q}
+function addQs(list,mode,sc){const r={file:list.length,new:0,dup:0,rep:0,del:0};const old=new Map();
+if(mode=='replace'){const dead=D.qs.filter(x=>x.g==sc.g&&x.s==sc.s&&(!sc.c||x.c==sc.c));dead.forEach(x=>old.set(x.sg,x.id));D.qs=D.qs.filter(x=>!dead.includes(x));r.del=dead.length}
+const seen=new Set(D.qs.map(x=>x.sg));
+list.forEach(q=>{q.sg=q.sg||sgq(q);if(seen.has(q.sg)){r.dup++;return}seen.add(q.sg);if(old.has(q.sg)){q.id=old.get(q.sg);r.rep++;old.delete(q.sg)}else r.new++;D.qs.push(q)});
+if(mode=='replace')r.del-=r.rep;
+r.fin=D.qs.length;r.g=sc.g;r.s=sc.s;r.c=sc.c||'';r.tm=Date.now();save();return r}
+function parse(txt){return txt.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean).map(b=>{let q=[],o=[],a='',e='',m;
+b.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+if(m=l.match(/^(?:پاسخ(?: صحیح)?|جواب)\s*[:：]\s*(.*)$/))a=m[1].trim();
+else if(m=l.match(/^(?:توضیح|تشریح|پاسخ تشریحی)\s*[:：]\s*(.*)$/))e=m[1].trim();
+else if(m=l.match(/^\(?(الف|ب|ج|د|[1-4۱-۴])\s*[\)\.\-–]\s*(.+)$/))o.push(m[2].trim());
+else if(o.length)o[o.length-1]+=' '+l;else q.push(l)});
+let t,A=a;const n=norm(a);
+if(o.length>=2){t='mc';let k=L.indexOf(a.replace(/[\s\)\.]/g,''));if(k<0){const d=parseInt(n);if(d>=1&&d<=o.length)k=d-1}if(k<0&&n)k=o.findIndex(x=>norm(x)==n);A=k>=0?k:''}
+else if(['صحیح','درست','غلط','نادرست'].includes(n)){t='tf';A=(n=='صحیح'||n=='درست')?'صحیح':'غلط'}
+else{t=/_{2,}|\.{4,}|…/.test(q.join(' '))?'bl':a.split(/\s+/).length>4?'es':'sh';A=a}
+return{t,q:q.join(' ').replace(/^[\d۰-۹?؟]*\s*[\.\-–\)]\s*/,''),o,a:A,e,src:'ورود گروهی',miss:A===''}})}
+const dl=(name,obj)=>{const u=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)};
+/* ---------- exam ---------- */
+function dueList(s){const bx=D.bx[s.id]||{},p=D.qs.filter(q=>q.g==s.g),n=D.cfg.n;let l=shf(p.filter(q=>bx[q.id]&&bx[q.id].due<=day())).slice(0,n);if(l.length<n)l=l.concat(shf(p.filter(q=>!bx[q.id])).slice(0,n-l.length));return l}
+function startDaily(){const l=dueList(me());if(!l.length)return alert('امروز سؤالی نیست. والدین باید برای این پایه سؤال وارد کنند.');begin(l,0,{u:S.u,s:'تمرین روزانه'})}
+function startExam(){const s=me(),v=id=>$(id).value;let l=D.qs.filter(q=>q.g==s.g&&q.s==v('xs')&&(!v('xc')||q.c==v('xc'))&&(!v('xt')||q.t==v('xt')));
+if(!l.length)return alert('سؤالی با این شرایط نیست');begin(shf(l).slice(0,+v('xn')||10),+v('xm')||0,{u:s.id,s:v('xs')})}
+function fillCh(){const s=me();const cs=[...new Set(D.qs.filter(q=>q.g==s.g&&q.s==$('xs').value&&q.c).map(q=>q.c))];$('xc').innerHTML='<option value="">همه فصل‌ها</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('')}
+function begin(items,lim,meta){S.ex={items,i:0,a:{},t0:Date.now(),lim:lim*60,meta};S.ex.tk=setInterval(tick,1000);sv();go('exam')}
+const sv=()=>{try{localStorage.setItem('azy_ex',JSON.stringify({...S.ex,tk:0}))}catch(e){}};
+function resumeEx(){S.ex=JSON.parse(localStorage.getItem('azy_ex'));S.ex.tk=setInterval(tick,1000);S.u=S.ex.meta.u;go('exam')}
+function tick(){const e=S.ex,el=$('tm');if(!e||!el)return;const t=Math.floor((Date.now()-e.t0)/1000);if(e.lim){const l=e.lim-t;if(l<=0){finish();return}el.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}else el.textContent='⏱ '+Math.floor(t/60)+' دقیقه'}
+function ans(v,nr){const q=S.ex.items[S.ex.i];S.ex.a[q.id]=v;sv();if(!nr)R()}
+function mv(d){S.ex.i=Math.max(0,Math.min(S.ex.items.length-1,S.ex.i+d));R()}
+function finish(){const e=S.ex;clearInterval(e.tk);localStorage.removeItem('azy_ex');const u=e.meta.u,g=D.st.find(s=>s.id==u)?.g;
+const it=e.items.map(q=>{const a=e.a[q.id],ok=chk(q,a);if(ok!==null)boxUpd(u,q.id,ok===1);return{id:q.id,s:q.s,c:q.c,q:q.q,ca:ansTxt(q),sa:a===undefined?'':q.t=='mc'?q.o[a]:a,e:q.e,ok}});
+const t={id:uid(),u,g,s:e.meta.s,dt:Date.now(),sec:Math.round((Date.now()-e.t0)/1000),it,pk:e.meta.pk};D.at.push(t);if(e.meta.as){const a=D.as.find(x=>x.id==e.meta.as);if(a)a.done=t.id}save();S.ex=null;S.rb='stu';go('res',{r:t.id})}
+function gEs(id,i,v){const t=D.at.find(x=>x.id==id);t.it[i].ok=v;boxUpd(t.u,t.it[i].id,v===1);save();R()}
+function openRes(id){S.rb=S.v;go('res',{r:id})}
+function retry(id){const t=D.at.find(x=>x.id==id);const l=t.it.filter(x=>x.ok!==1).map(x=>D.qs.find(q=>q.id==x.id)).filter(Boolean);if(!l.length)return alert('سؤال غلطی برای تکرار نیست یا از بانک حذف شده');S.u=t.u;begin(shf(l),0,{u:t.u,s:'آزمون مجدد '+t.s})}
+async function share(id){const t=D.at.find(x=>x.id==id),r=sc(t),u=D.st.find(s=>s.id==t.u);
+const wk=[...new Set(t.it.filter(x=>x.ok!==1&&x.ok!==null).map(x=>x.c||x.s))].slice(0,5).join('، ')||'—';
+const text=`گزارش آزمون ${u?u.name:''}\nدرس: ${t.s}\nتاریخ: ${fd(t.dt)}\nنمره: ${r.n} از ۲۰ (${r.p}٪)\nصحیح ${r.c} | غلط ${r.w} | بی‌پاسخ ${r.b}\nزمان: ${Math.ceil(t.sec/60)} دقیقه\nمباحث نیازمند مرور: ${wk}`;
+const f=new File([JSON.stringify({k:'res',at:[t]})],'azmon-'+t.id+'.json',{type:'application/json'});
+try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({text,files:[f]});else if(navigator.share){await navigator.share({text});dl(f.name,{k:'res',at:[t]})}else{try{await navigator.clipboard.writeText(text)}catch(e){}dl(f.name,{k:'res',at:[t]});alert('خلاصه کپی شد و فایل نتیجه دانلود شد. هر دو را برای والدین بفرستید.')}}catch(e){}}
+/* ---------- views ---------- */
+const attList=f=>{const a=D.at.filter(f).sort((x,y)=>y.dt-x.dt).slice(0,40);return a.length?a.map(t=>`<button class=opt onclick="openRes('${t.id}')">${fd(t.dt)} — ${esc(D.st.find(s=>s.id==t.u)?.name||'')} — ${esc(t.s)} — <b>${sc(t).n}</b> از ۲۰</button>`).join(''):'<p class=sm>هنوز آزمونی ثبت نشده.</p>'};
+const tabsH=()=>`<div class=tabs>${[['rep','وضعیت و گزارش'],['plan','برنامه و آزمون‌ها'],['qs','فهرست سؤال‌ها'],['bank','افزودن سؤال'],['stu','دانش‌آموزان'],['bk','پشتیبان']].map(([k,n])=>`<button class="${S.t==k?'on':''}" onclick="go('par',{t:'${k}'})">${n}</button>`).join('')}</div>`;
+const repH=r=>r?`<div class=box><b>گزارش ورود (${esc(r.s)} — پایه ${r.g}) ${fd(r.tm)}</b><table><tr><td>سؤال‌های فایل</td><td>${r.file}</td></tr><tr><td>جدید</td><td>${r.new}</td></tr><tr><td>تکراری</td><td>${r.dup}</td></tr><tr><td>جایگزین‌شده</td><td>${r.rep}</td></tr><tr><td>حذف‌شده</td><td>${r.del}</td></tr>${r.nonans!==undefined?`<tr><td>بدون پاسخ (وارد نشد)</td><td>${r.nonans}</td></tr>`:''}<tr><td>تعداد نهایی بانک</td><td>${r.fin}</td></tr></table></div>`:'';
+function planFor(u,dn){const c=D.pl[u];if(!c||!c.days.length||!c.subs.length)return null;const wd=wdOf(dn);if(!c.days.includes(wd))return null;const ds=[...c.days].sort((a,b)=>a-b);const w=Math.floor((dn-wd)/7);return{s:c.subs[(w*ds.length+ds.indexOf(wd))%c.subs.length],n:c.n||10,m:c.m||0}}
+const planDone=(u,dn,s)=>D.at.some(t=>t.u==u&&t.pk==dn+'|'+s);
+function pick(u,pool,n){const bx=D.bx[u]||{},d=day();return shf([...shf(pool.filter(q=>bx[q.id]&&bx[q.id].due<=d)),...shf(pool.filter(q=>!bx[q.id])),...shf(pool.filter(q=>bx[q.id]&&bx[q.id].due>d))].slice(0,n))}
+function todos(s){const dn=day(),T=[];D.as.filter(a=>a.u==s.id&&!a.done).sort((a,b)=>a.due-b.due).forEach(a=>T.push({k:'as',id:a.id,late:dnOf(a.due)<dn,t:`${a.s}${a.c?' — '+a.c:''} · ${a.n} سؤال${a.m?' · '+a.m+' دقیقه':''} · مهلت: ${fd(a.due)}`}));const p=planFor(s.id,dn);if(p&&!planDone(s.id,dn,p.s))T.push({k:'pl',id:'',t:`برنامه امروز: ${p.s} · ${p.n} سؤال${p.m?' · '+p.m+' دقیقه':''}`});return T}
+function startTodo(k,id){const s=me(),dn=day();let l,m,lim;
+if(k=='as'){const a=D.as.find(x=>x.id==id);l=pick(s.id,D.qs.filter(q=>q.g==s.g&&q.s==a.s&&(!a.c||q.c==a.c)),a.n);m={u:s.id,s:a.s,as:a.id};lim=a.m}
+else{const p=planFor(s.id,dn);l=pick(s.id,D.qs.filter(q=>q.g==s.g&&q.s==p.s),p.n);m={u:s.id,s:p.s,pk:dn+'|'+p.s};lim=p.m}
+if(!l.length)return alert('برای این آزمون سؤالی در بانک نیست. به والدین بگویید.');begin(l,lim,m)}
+const pc0=u=>D.pl[u]=D.pl[u]||{days:[],subs:[],n:10,m:15};
+function tg(u,k,v,on){const a=pc0(u)[k],i=a.indexOf(v);if(on&&i<0)a.push(v);if(!on&&i>=0)a.splice(i,1);save();R()}
+function pc(u,k,v){pc0(u)[k]=+v||0;save()}
+function autoPlan(u){const s=D.st.find(x=>x.id==u),c=pc0(u);const subs=[...new Set(D.qs.filter(q=>q.g==s.g).map(q=>q.s))];if(!subs.length)return alert('اول برای این پایه سؤال وارد کنید');c.days=[0,2,4];c.subs=subs;save();R()}
+function addAs(){const f=S.af;if(!f.s)return alert('درس را بنویسید');const s=D.st.find(x=>x.id==f.u);if(!D.qs.some(q=>q.g==s.g&&q.s==f.s&&(!f.c||q.c==f.c)))return alert('برای پایه '+s.g+' در این درس/فصل سؤالی نیست');D.as.push({id:uid(),u:f.u,s:f.s,c:f.c,n:f.n||10,m:f.m||0,due:f.d?new Date(f.d+'T12:00:00').getTime():Date.now(),made:Date.now()});S.af.s='';S.af.c='';save();R()}
+function delAs(id){if(!confirm('حذف شود؟'))return;D.as=D.as.filter(a=>a.id!=id);save();R()}
+function editQ(id){const q=D.qs.find(x=>x.id==id);const nt=prompt('متن سؤال',q.q);if(nt===null)return;q.q=nt.trim()||q.q;
+if(q.t=='mc'){const k=prompt('شماره گزینه صحیح (۱ تا '+q.o.length+')',+q.a+1);if(k!==null){const n=parseInt(norm(k))-1;if(n>=0&&n<q.o.length)q.a=n}}
+else if(q.t=='tf'){const k=prompt('پاسخ: صحیح یا غلط',q.a);if(k!==null)q.a=['صحیح','درست'].includes(norm(k))?'صحیح':'غلط'}
+else{const k=prompt('پاسخ صحیح',q.a);if(k!==null&&k.trim())q.a=k.trim()}
+const e=prompt('توضیح (اختیاری)',q.e||'');if(e!==null)q.e=e.trim();q.sg=sgq(q);save();R()}
+function statusH(){const dn=day();return `<div class=box><b>وضعیت امروز (${fd(Date.now())})</b><table><tr><th>دانش‌آموز</th><th>آزمون برنامه</th><th>آزمون‌های تعیین‌شده</th><th>آخرین آزمون</th></tr>${D.st.map(s=>{const p=planFor(s.id,dn),as=D.as.filter(a=>a.u==s.id&&!a.done),late=as.filter(a=>dnOf(a.due)<dn).length,last=D.at.filter(t=>t.u==s.id).sort((a,b)=>b.dt-a.dt)[0];
+return `<tr><td>${esc(s.name)}</td><td>${p?(planDone(s.id,dn,p.s)?'✅ ':'⏳ ')+esc(p.s):'امروز آزمون ندارد'}</td><td>${as.length?as.length+' مورد'+(late?` <span class=no>(${late} عقب‌افتاده)</span>`:''):'—'}</td><td>${last?fd(last.dt)+' · '+sc(last).n:'—'}</td></tr>`}).join('')}</table></div>`}
+const V={
+setup(){return `<h1>خوش آمدید</h1><p>نام و پایه هر دانش‌آموز و یک رمز برای والدین را وارد کنید. بعداً هم از بخش والدین قابل تغییر است.</p>${D.st.map((s,i)=>`<div class=box><input id=sn${i} placeholder="نام دانش‌آموز ${i+1}" value="${/^دانش‌آموز \d$/.test(s.name)?'':esc(s.name)}"><input id=sg${i} type=number placeholder="پایه" value="${s.g}"></div>`).join('')}<div class=box><input id=sp placeholder="رمز والدین" value="${esc(D.pin)}"></div><button class="big pri" onclick="doSetup()">ذخیره و شروع</button>`},
+home(){const ex=localStorage.getItem('azy_ex');return `<h1>آزمون‌یار خانواده</h1>${ex?'<button class="big pri" onclick="resumeEx()">▶ ادامه آزمون نیمه‌تمام</button>':''}<div class=grid>${D.st.map(s=>`<button class=card onclick="login('${s.id}')">👤 ${esc(s.name)}<small>پایه ${s.g}</small></button>`).join('')}<button class=card onclick="parentLogin()">🔒 والدین</button></div>`},
+stu(){const s=me(),subs=[...new Set(D.qs.filter(q=>q.g==s.g).map(q=>q.s))];
+return `${hdr(s.name)}<button class="big pri" onclick="startDaily()">📘 تمرین امروز (${dueList(s).length} سؤال)</button>${(()=>{const T=todos(s);return T.length?`<h3>آزمون‌های تعیین‌شده برای شما</h3>`+T.map(x=>`<button class="opt ${x.late?'no':''}" onclick="startTodo('${x.k}','${x.id}')">${x.late?'⚠ عقب‌افتاده — ':'📝 '}${esc(x.t)}</button>`).join(''):''})()}<h3>آزمون جدید</h3>${subs.length?`<div class=box><select id=xs onchange="fillCh()">${subs.map(x=>`<option>${esc(x)}</option>`).join('')}</select><select id=xc></select><div class=row><input id=xn type=number placeholder="تعداد سؤال" value=10><input id=xm type=number placeholder="دقیقه (۰ = بدون زمان)" value=0></div><select id=xt><option value="">همه نوع سؤال</option><option value=mc>چهارگزینه‌ای</option><option value=tf>صحیح/غلط</option><option value=bl>جای خالی</option><option value=sh>پاسخ کوتاه</option><option value=es>تشریحی</option></select><button class="big pri" onclick="startExam()">شروع آزمون</button></div>`:'<p class=sm>هنوز سؤالی برای پایه شما ثبت نشده.</p>'}<h3>کارنامه‌ها</h3>${attList(t=>t.u==s.id)}`},
+exam(){const e=S.ex,q=e.items[e.i],a=e.a[q.id];let b;
+if(q.t=='mc')b=q.o.map((o,k)=>`<button class="opt ${a===k?'on':''}" onclick="ans(${k})">${L[k]}) ${esc(o)}</button>`).join('');
+else if(q.t=='tf')b=['صحیح','غلط'].map(o=>`<button class="opt ${a==o?'on':''}" onclick="ans('${o}')">${o}</button>`).join('');
+else if(q.t=='es')b=`<textarea oninput="ans(this.value,1)">${esc(a||'')}</textarea>`;
+else b=`<input value="${esc(a||'')}" oninput="ans(this.value,1)">`;
+return `<div class=bar><span>سؤال ${e.i+1} از ${e.items.length}</span><b id=tm></b></div><div class=q>${esc(q.q)}</div>${b}<div class=row><button onclick="mv(-1)">قبلی</button><button onclick="mv(1)">بعدی</button><button class=pri onclick="if(confirm('آزمون تمام شود؟'))finish()">پایان</button></div>`},
+res(){const t=D.at.find(x=>x.id==S.r),r=sc(t);
+return `${hdr('کارنامه','back()')}<div class=box><b style="font-size:24px">${r.n} از ۲۰</b> (${r.p}٪)<br>صحیح ${r.c} · غلط ${r.w} · بی‌پاسخ ${r.b}${r.pd?` · ${r.pd} تشریحی منتظر نمره‌دهی`:''}<br>${esc(t.s)} — ${fd(t.dt)} — ${Math.ceil(t.sec/60)} دقیقه</div><div class=row><button class=pri onclick="share('${t.id}')">📤 ارسال گزارش به والدین</button><button onclick="retry('${t.id}')">🔁 آزمون مجدد از اشتباه‌ها</button></div>`+
+t.it.map((x,i)=>`<div class=box><div class="${x.ok===1?'ok':x.ok===null?'':'no'}">${x.ok===1?'✔':x.ok===null?'✎':'✘'} ${esc(x.q)}</div>${x.ok!==1?`<div class=sm>پاسخ شما: ${esc(x.sa||'—')}</div><div>پاسخ صحیح: ${esc(x.ca)}</div>${x.e?`<div class=sm>${esc(x.e)}</div>`:''}`:''}${x.ok===null?`<div class=row><button onclick="gEs('${t.id}',${i},1)">پاسخم درست بود</button><button onclick="gEs('${t.id}',${i},0.5)">تا حدی</button><button onclick="gEs('${t.id}',${i},0)">نادرست</button></div>`:''}</div>`).join('')},
+par(){return `${hdr('بخش والدین')}${tabsH()}${V['p_'+S.t]()}`},
+p_bank(){const m=S.m,ql=D.qs.filter(q=>q.g==m.g&&(!m.s||q.s==m.s)&&(!m.c||q.c==m.c)),pv=S.pv;
+return `${repH(S.rep)}<div class=box><b>محدوده (برای افزودن، ورود گروهی و خروجی)</b><div class=row><input type=number placeholder="پایه" value="${m.g}" oninput="S.m.g=+this.value"><input list=sl placeholder="درس" value="${esc(m.s)}" oninput="S.m.s=this.value"><input placeholder="فصل / مبحث" value="${esc(m.c)}" oninput="S.m.c=this.value"></div><datalist id=sl>${SUBJ.map(s=>`<option>${s}</option>`).join('')}</datalist></div>
+<div class=box><b>افزودن یک سؤال</b><label>نوع سؤال<select id=qt onchange="S.qt=this.value;qtype()">${[['mc','چهارگزینه‌ای'],['tf','صحیح / غلط'],['sh','پاسخ کوتاه'],['bl','جای خالی'],['es','تشریحی']].map(([k,n])=>`<option value=${k} ${S.qt==k?'selected':''}>${n}</option>`).join('')}</select></label><textarea id=qq placeholder="متن سؤال (برای جای خالی، محل خالی را با ___ یا ... نشان دهید)"></textarea><div id=fo>${[1,2,3,4].map(i=>`<input id=o${i} placeholder="گزینه ${i}">`).join('')}<label>گزینه صحیح<select id=qam>${[1,2,3,4].map(i=>`<option value=${i-1}>گزینه ${i}</option>`).join('')}</select></label></div><div id=ft><label>پاسخ صحیح<select id=qat><option>صحیح</option><option>غلط</option></select></label></div><div id=fx><label id=fxl>پاسخ صحیح<input id=qax></label></div><input id=qe placeholder="توضیح (اختیاری)"><input id=qs placeholder="منبع (اختیاری)"><button class=pri onclick="addOne()">افزودن</button></div>
+<div class=box><b>ورود گروهی (TXT / Markdown / متن چسبانده‌شده)</b><p class=sm>هر سؤال یک بلوک و بین بلوک‌ها یک خط خالی. گزینه‌ها: الف) ب) ج) د) — پاسخ: ب — توضیح: ... . سؤال بدون پاسخ وارد نمی‌شود.</p><input type=file accept=".txt,.md" onchange="rd(this)"><textarea id=bt oninput="S.bt=this.value">${esc(S.bt||'')}</textarea><button onclick="S.pv=parse(S.bt||'');R()">پیش‌نمایش</button>${pv?`<p>${pv.length} سؤال شناسایی شد؛ ${pv.filter(x=>x.miss).length} مورد بدون پاسخ.</p>${pv.slice(0,5).map(x=>`<div class="box ${x.miss?'no':''}">${esc(x.q)} ${x.miss?'(بدون پاسخ)':''}</div>`).join('')}<div class=row><button class=pri onclick="commit('add')">ثبت (افزودن، بدون حذف)</button><button onclick="commit('replace')">ثبت (جایگزینی همین درس/فصل)</button></div>`:''}</div>
+<div class=box><b>سؤال‌های این محدوده: ${ql.length}</b> <span class=sm>(برای دیدن پاسخ‌ها و ویرایش، تب «فهرست سؤال‌ها» را بزنید)</span><button onclick="expBank()">خروجی بسته انتقال این محدوده</button></div>`},
+p_qs(){const f=S.qf||(S.qf={g:8,s:'',q:'',n:30}),subs=[...new Set(D.qs.map(q=>q.s))];
+const l=D.qs.filter(q=>q.g==f.g&&(!f.s||q.s==f.s)&&(!f.q||norm(q.q+' '+q.a+' '+q.c).includes(norm(f.q))));const T={mc:'چهارگزینه‌ای',tf:'صحیح/غلط',sh:'پاسخ کوتاه',bl:'جای خالی',es:'تشریحی'};
+return `<div class=box><div class=row><label>پایه<input type=number value=${f.g} onchange="S.qf.g=+this.value;R()"></label><label>درس<select onchange="S.qf.s=this.value;R()"><option value="">همه درس‌ها</option>${subs.map(x=>`<option ${f.s==x?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div><input placeholder="جستجو در سؤال، پاسخ یا فصل (بعد از نوشتن Enter بزنید)" value="${esc(f.q)}" onchange="S.qf.q=this.value;R()"></div><p><b>${l.length}</b> سؤال</p>`+l.slice(0,f.n).map(q=>`<div class=box><div class=sm>${esc(q.s)} / ${esc(q.c||'—')} — ${T[q.t]}</div><div style="margin:6px 0">${esc(q.q)}</div>${q.t=='mc'?q.o.map((o,k)=>`<div class="${k==q.a?'ok':''}">${k==q.a?'✔':'○'} ${L[k]}) ${esc(o)}</div>`).join(''):`<div class=ok>پاسخ: ${esc(q.a)}</div>`}${q.e?`<div class=sm>توضیح: ${esc(q.e)}</div>`:''}<div class=row><button onclick="editQ('${q.id}')">ویرایش پاسخ</button><button onclick="delQ('${q.id}')">حذف</button></div></div>`).join('')+(l.length>f.n?`<button class=big onclick="S.qf.n+=30;R()">نمایش بیشتر</button>`:'')},
+p_plan(){const f=S.af||(S.af={u:D.st[0].id,s:'',c:'',n:10,m:15,d:''}),dn=day(),ws=dn-wdOf(dn),all=[...new Set(D.qs.map(q=>q.s))];
+return `<h3>برنامه هفتگی آزمون</h3><p class=sm>روزهای آزمون و درس‌ها را تیک بزنید یا «پیشنهاد خودکار» را بزنید. برنامه درس هر هفته را خودش به نوبت می‌چیند و روی صفحه هر بچه می‌آید.</p>`+D.st.map(s=>{const c=D.pl[s.id]||{days:[],subs:[],n:10,m:15},subs=[...new Set(D.qs.filter(q=>q.g==s.g).map(q=>q.s))];
+return `<div class=box><b>${esc(s.name)}</b> <span class=sm>(پایه ${s.g})</span><div class=sm>روزهای آزمون</div><div class=row>${DN.map((n,i)=>`<label><input type=checkbox ${c.days.includes(i)?'checked':''} onchange="tg('${s.id}','days',${i},this.checked)">${n}</label>`).join('')}</div><div class=sm>درس‌ها (به نوبت)</div><div class=row>${subs.length?subs.map(x=>`<label><input type=checkbox ${c.subs.includes(x)?'checked':''} onchange="tg('${s.id}','subs','${esc(x)}',this.checked)">${esc(x)}</label>`).join(''):'<span class=sm>برای این پایه هنوز سؤالی نیست</span>'}</div><div class=row><label>تعداد سؤال<input type=number value="${c.n}" onchange="pc('${s.id}','n',this.value)"></label><label>دقیقه (۰ = بدون زمان)<input type=number value="${c.m}" onchange="pc('${s.id}','m',this.value)"></label></div><button onclick="autoPlan('${s.id}')">پیشنهاد خودکار (شنبه، دوشنبه، چهارشنبه)</button><table><tr><th>روز</th><th>درس</th><th>وضعیت</th></tr>${DN.map((n,i)=>{const d=ws+i,p=planFor(s.id,d);return `<tr><td>${n} ${fd(dnDate(d))}</td><td>${p?esc(p.s):'—'}</td><td>${!p?'':planDone(s.id,d,p.s)?'✅ انجام شد':d<dn?'❌ انجام نشد':d==dn?'⏳ امروز':'در پیش'}</td></tr>`}).join('')}</table></div>`}).join('')+
+`<h3>تعیین آزمون یک‌باره</h3><div class=box><select onchange="S.af.u=this.value">${D.st.map(s=>`<option value=${s.id} ${f.u==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select><input list=al placeholder="درس" value="${esc(f.s)}" oninput="S.af.s=this.value"><datalist id=al>${all.map(x=>`<option>${esc(x)}</option>`).join('')}</datalist><input placeholder="فصل (اختیاری)" value="${esc(f.c)}" oninput="S.af.c=this.value"><div class=row><label>تعداد سؤال<input type=number value=${f.n} oninput="S.af.n=+this.value"></label><label>دقیقه<input type=number value=${f.m} oninput="S.af.m=+this.value"></label><label>مهلت<input type=date value="${f.d}" oninput="S.af.d=this.value"></label></div><button class=pri onclick="addAs()">تعیین آزمون</button></div><div class=box><b>آزمون‌های تعیین‌شده</b>${D.as.length?D.as.slice().sort((a,b)=>b.due-a.due).map(a=>`<div class=bar><span class=sm>${esc(D.st.find(s=>s.id==a.u)?.name||'')} · ${esc(a.s)}${a.c?' — '+esc(a.c):''} · ${a.n} سؤال · ${fd(a.due)} · ${a.done?'✅':dnOf(a.due)<dn?'❌ عقب‌افتاده':'⏳'}</span>${a.done?`<button onclick="openRes('${a.done}')">کارنامه</button>`:''}<button onclick="delAs('${a.id}')">حذف</button></div>`).join(''):'<span class=sm>هنوز آزمونی تعیین نشده</span>'}</div>`},
+p_stu(){return D.st.map((s,i)=>`<div class=box><input value="${esc(s.name)}" onchange="D.st[${i}].name=this.value;save()"><div class=row><label>پایه<input type=number value="${s.g}" onchange="D.st[${i}].g=+this.value;save()"></label><label>رمز دانش‌آموز (اختیاری)<input value="${esc(s.pin)}" onchange="D.st[${i}].pin=this.value;save()"></label></div></div>`).join('')+`<div class=box><label>رمز والدین<input value="${esc(D.pin)}" onchange="if(this.value){D.pin=this.value;save()}"></label><label>تعداد سؤال تمرین روزانه<input type=number value="${D.cfg.n}" onchange="D.cfg.n=+this.value||10;save()"></label></div>`},
+p_rep(){return statusH()+`<div class=box><table><tr><th>دانش‌آموز</th><th>آزمون‌ها</th><th>میانگین (از ۲۰)</th></tr>${D.st.map(s=>{const a=D.at.filter(t=>t.u==s.id);const m=a.length?(a.reduce((x,t)=>x+ +sc(t).n,0)/a.length).toFixed(1):'—';return `<tr><td>${esc(s.name)}</td><td>${a.length}</td><td>${m}</td></tr>`}).join('')}</table></div>`+D.st.map(s=>{const w=weak(s.id);return `<div class=box><b>${esc(s.name)} — مباحث ضعیف</b>${w.length?w.map(x=>`<div class=no>${esc(x[0])} (${Math.round(x[1]*100)}٪ از ${x[2]} سؤال)</div>`).join(''):'<div class=sm>داده کافی نیست</div>'}</div>`}).join('')+`<h3>همه آزمون‌ها</h3>${attList(()=>true)}`},
+p_bk(){return `<div class=box><b>پشتیبان کامل</b><p class=sm>آخرین پشتیبان: ${D.cfg.lb?fd(D.cfg.lb):'هرگز'}. اطلاعات فقط روی همین دستگاه ذخیره است؛ هفته‌ای یک بار فایل بگیرید.</p><button class=pri onclick="dl('azmonyar-backup-'+day()+'.json',{k:'full',...D});D.cfg.lb=Date.now();save();R()">دانلود پشتیبان کامل</button></div><div class=box><b>ورود فایل (پشتیبان کامل، بسته بانک سؤال یا بسته نتیجه)</b><select id=im><option value=add>بانک سؤال: افزودن (حذف‌نشدن، بدون تکرار)</option><option value=replace>بانک سؤال: جایگزینی همان درس/فصل</option></select><input type=file accept=".json" onchange="imp(this)"></div>${repH(S.rep)}`}};
+/* ---------- actions ---------- */
+function doSetup(){const ns=D.st.map((s,i)=>$('sn'+i).value.trim());if(ns.some(x=>!x))return alert('نام هر سه دانش‌آموز را بنویسید');const p=$('sp').value.trim();if(!p)return alert('یک رمز برای والدین بنویسید');D.st.forEach((s,i)=>{s.name=ns[i];s.g=+$('sg'+i).value||8});D.pin=p;D.cfg.setup=1;save();go('home')}
+function qtype(){const t=$('qt').value;$('fo').style.display=t=='mc'?'':'none';$('ft').style.display=t=='tf'?'':'none';$('fx').style.display=t=='mc'||t=='tf'?'none':'';$('fxl').firstChild.textContent=t=='es'?'پاسخ نمونه (تشریحی)':t=='bl'?'پاسخ جای خالی (چند پاسخ درست را با | جدا کنید)':'پاسخ صحیح'}
+function addOne(){const v=id=>$(id).value.trim(),m=S.m;if(!m.s||!m.g)return alert('پایه و درس را بنویسید');const t=v('qt');let o=[],a;
+if(!v('qq'))return alert('متن سؤال را بنویسید');
+if(t=='mc'){const r=[1,2,3,4].map(i=>v('o'+i));a=+$('qam').value;if(!r[a])return alert('گزینه‌ای که صحیح انتخاب کرده‌اید خالی است');o=r.filter(Boolean);if(o.length<2)return alert('حداقل دو گزینه بنویسید');a=o.indexOf(r[a])}
+else if(t=='tf')a=$('qat').value;
+else{a=v('qax');if(!a)return alert('پاسخ صحیح را بنویسید')}
+S.rep=addQs([mkq({t,q:v('qq'),o,a,e:v('qe'),src:v('qs')||'ورود دستی'},m)],'add',m);R();scrollTo(0,0)}
+function rd(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const b=new Uint8Array(r.result);let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('windows-1256').decode(b)}S.bt=t.replace(/^\uFEFF/,'');S.pv=null;R()};r.readAsArrayBuffer(f)}
+function commit(mode){const m=S.m;if(!m.s||!m.g)return alert('پایه و درس را بنویسید');const ok=S.pv.filter(x=>!x.miss);
+if(mode=='replace'&&!confirm('بانک این درس/فصل جایگزین می‌شود (سوابق آزمون حفظ می‌شود). ادامه؟'))return;
+const r=addQs(ok.map(x=>mkq(x,m)),mode,m);r.file=S.pv.length;r.nonans=S.pv.length-ok.length;S.rep=r;S.pv=null;S.bt='';R()}
+function delQ(id){if(!confirm('حذف شود؟ سوابق آزمون باقی می‌ماند.'))return;D.qs=D.qs.filter(q=>q.id!=id);save();R()}
+function expBank(){const m=S.m;const qs=D.qs.filter(q=>q.g==m.g&&(!m.s||q.s==m.s)&&(!m.c||q.c==m.c));if(!qs.length)return alert('سؤالی نیست');dl('bank-'+m.g+'-'+Date.now()+'.json',{k:'bank',v:1,scope:{g:m.g,s:m.s,c:m.c},qs})}
+function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const B=JSON.parse(r.result),mode=$('im').value;
+if(B.k=='bank'){S.rep=addQs(B.qs,mode,B.scope)}
+else if(B.k=='full'){if(!confirm('اطلاعات این پشتیبان با اطلاعات فعلی ادغام می‌شود (چیزی حذف نمی‌شود). ادامه؟'))return;D.st=B.st;D.cfg.setup=1;if(B.pin&&!D.pin)D.pin=B.pin;const rp=addQs(B.qs,'add',{g:'',s:'همه'});const ids=new Set(D.at.map(t=>t.id));B.at.forEach(t=>{if(!ids.has(t.id))D.at.push(t)});(B.as||[]).forEach(a=>{if(!D.as.some(x=>x.id==a.id))D.as.push(a)});D.pl={...(B.pl||{}),...D.pl};for(const u in B.bx){D.bx[u]=D.bx[u]||{};for(const q in B.bx[u])if(!D.bx[u][q])D.bx[u][q]=B.bx[u][q]}save();S.rep=rp}
+else if(B.k=='res'){const ids=new Set(D.at.map(t=>t.id));let n=0;B.at.forEach(t=>{if(!ids.has(t.id)){D.at.push(t);n++}});save();alert(n?n+' نتیجه جدید ثبت شد':'این نتیجه قبلاً ثبت شده بود')}
+else throw 0;R()}catch(e){alert('فایل معتبر نیست')}};r.readAsText(f)}
+document.addEventListener('keydown',e=>{if(S.v!='exam'||/INPUT|TEXTAREA/.test(e.target.tagName))return;const q=S.ex.items[S.ex.i];
+if(q.t=='mc'&&/^[1-6]$/.test(e.key)&&q.o[e.key-1]!==undefined)ans(e.key-1);else if(e.key=='ArrowLeft'||e.key=='Enter')mv(1);else if(e.key=='ArrowRight')mv(-1)});
+if(!D.cfg.setup)S.v='setup';
+R();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
