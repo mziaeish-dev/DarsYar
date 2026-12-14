@@ -1,75 +1,59 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#6757d9"><meta name="description" content="همراه مطالعه، جزوه و آزمون پایه هشتم">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css"><title>همیار هشتم</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>درس‌یار | فروشگاه جایزه‌ها</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><div><div class="brand">📚 همیار هشتم</div><small>همراه درس، تمرین و پیشرفت تو</small></div><button id="installBtn" class="ghost" hidden>⬇ نصب برنامه</button></header>
-<nav class="tabs" aria-label="بخش‌ها">
-<button class="tab active" data-page="home">خانه</button><button class="tab" data-page="subjects">درس‌ها</button><button class="tab" data-page="library">کتابخانه</button><button class="tab" data-page="exam">امتحان</button><button class="tab" data-page="report">کارنامه</button>
-</nav>
-<main>
-<section id="home" class="page active">
-<div class="hero"><div><span class="eyebrow">داشبورد دانش‌آموز</span><h1>قدم‌به‌قدم تا موفقیت ✨</h1><p>برنامه‌ات را مدیریت کن و پیشرفتت را ببین.</p></div><div class="hero-icon">🎓</div></div>
-<div class="stats"><article><strong id="statDone">۰</strong><span>درس خوانده‌شده</span></article><article><strong id="statTaught">۰</strong><span>درس تدریس‌شده</span></article><article><strong id="statAvg">—</strong><span>میانگین آزمون</span></article></div>
-<div class="panel"><div class="section-head"><h2>وضعیت مطالعه</h2><span id="progressLabel">۰٪</span></div><div class="progress"><i id="progressBar"></i></div><p class="muted" id="progressText">هنوز مطالعه‌ای ثبت نشده است.</p></div>
-<div class="panel"><div class="section-head"><h2>کارهایی که باقی مانده</h2><span class="pill" id="pendingCount">۰</span></div><div id="pendingList" class="stack"></div></div>
-<div class="quick"><button class="primary" data-go="exam">شروع امتحان</button><button class="secondary" data-go="library">افزودن جزوه یا سؤال</button></div>
-</section>
-<section id="subjects" class="page">
-<div class="page-title"><div><span class="eyebrow">برنامه درسی</span><h1>درس‌های پایه هشتم</h1></div><button id="addSubject" class="secondary small">＋ درس جدید</button></div>
-<div class="filters"><input id="subjectSearch" placeholder="جست‌وجوی درس..."><select id="subjectFilter"><option value="all">همه وضعیت‌ها</option><option value="taught">تدریس‌شده</option><option value="untaught">تدریس‌نشده</option><option value="done">خوانده‌شده</option><option value="todo">نخوانده</option></select></div>
-<div id="subjectList" class="subject-grid"></div>
-</section>
-<section id="library" class="page">
-<div class="page-title"><div><span class="eyebrow">منابع شخصی</span><h1>کتابخانه آموزشی</h1></div></div>
-<div class="panel">
-<h2>افزودن منبع یا سؤال</h2>
-<form id="resourceForm" class="form-grid">
-<label>عنوان<input name="title" required placeholder="مثلاً جزوه فصل اول"></label>
-<label>درس<select name="subject" id="resourceSubject"></select></label>
-<label>نوع منبع<select name="kind"><option>جزوه</option><option>نمونه‌سؤال درس‌به‌درس</option><option>نمونه‌سؤال پایان‌ترم</option><option>گام‌به‌گام</option><option>سؤال آزمون</option></select></label>
-<label>فصل / درس<input name="unit" placeholder="مثلاً فصل ۲، درس ۱"></label>
-<label class="wide">توضیحات یا متن سؤال<textarea name="body" rows="3" placeholder="متن سؤال یا توضیحات منبع را اینجا وارد کن..."></textarea></label>
-<div id="questionFields" class="wide hidden">
-<div class="form-grid">
-<label>گزینه الف<input name="opt0" placeholder="گزینه اول"></label><label>گزینه ب<input name="opt1" placeholder="گزینه دوم"></label>
-<label>گزینه ج<input name="opt2" placeholder="گزینه سوم"></label><label>گزینه د<input name="opt3" placeholder="گزینه چهارم"></label>
-<label class="wide">پاسخ صحیح<select name="answer"><option value="0">الف</option><option value="1">ب</option><option value="2">ج</option><option value="3">د</option></select></label>
-</div></div>
-<label class="wide">پیوست فایل (PDF، عکس و ...)<input name="file" type="file"></label>
-<button class="primary wide" type="submit">ذخیره در دستگاه</button>
-</form><p class="muted">فایل‌ها و متن‌ها روی همین دستگاه ذخیره می‌شوند؛ برای فایل‌های خیلی حجیم بهتر است از پشتیبان‌گیری استفاده کنی.</p>
-</div>
-<div class="filters"><input id="resourceSearch" placeholder="جست‌وجو در منابع..."><select id="resourceFilter"><option value="all">همه انواع</option><option>جزوه</option><option>نمونه‌سؤال درس‌به‌درس</option><option>نمونه‌سؤال پایان‌ترم</option><option>گام‌به‌گام</option><option>سؤال آزمون</option></select></div>
-<div id="resourceList" class="stack"></div>
-</section>
-<section id="exam" class="page">
-<div class="page-title"><div><span class="eyebrow">تمرین زمان‌دار</span><h1>ساخت آزمون</h1></div></div>
-<div class="panel">
-<form id="examSetup" class="form-grid">
-<label>درس<select id="examSubject" required></select></label>
-<label>محدوده<select id="examScope"><option value="all">همه سؤال‌های این درس</option><option value="unit">یک فصل / درس مشخص</option></select></label>
-<label id="unitWrap" class="hidden">فصل / درس<input id="examUnit" placeholder="مثلاً فصل ۱"></label>
-<label>تعداد سؤال<input id="examCount" type="number" min="1" max="50" value="10"></label>
-<label>زمان (دقیقه)<input id="examMinutes" type="number" min="1" max="180" value="15"></label>
-<button class="primary wide" type="submit">آماده‌سازی آزمون</button>
-</form>
-<p class="muted">برای امتحان‌گیری، ابتدا سؤال‌ها را در کتابخانه با نوع «سؤال آزمون» ثبت کن. آزمون از بانک سؤال خودت ساخته می‌شود.</p>
-</div>
-<div id="quizArea"></div>
-</section>
-<section id="report" class="page">
-<div class="page-title"><div><span class="eyebrow">نتیجه تلاش‌ها</span><h1>کارنامه و گزارش</h1></div></div>
-<div class="stats"><article><strong id="reportCount">۰</strong><span>آزمون برگزارشده</span></article><article><strong id="reportBest">—</strong><span>بهترین نمره</span></article><article><strong id="reportAvg">—</strong><span>میانگین نمره</span></article></div>
-<div class="panel"><h2>تاریخچه آزمون‌ها</h2><div id="examHistory" class="stack"></div></div>
-<div class="panel"><h2>پشتیبان‌گیری و انتقال</h2><p class="muted">برای انتقال جزوه‌ها، وضعیت مطالعه و کارنامه به دستگاه دیگر، فایل پشتیبان بگیر.</p><div class="quick"><button id="exportBtn" class="primary">دریافت پشتیبان</button><label class="secondary filebtn">بازیابی پشتیبان<input id="importFile" type="file" accept="application/json"></label></div></div>
-</section>
-</main>
-<footer>همیار هشتم · اطلاعاتت روی دستگاه خودت می‌ماند 🔒</footer>
-<dialog id="subjectDialog"><form method="dialog" id="subjectForm"><h2 id="dialogTitle">وضعیت درس</h2><input type="hidden" name="id"><label>نام درس<input name="name" required></label><label class="check"><input name="taught" type="checkbox"> معلم این درس را تدریس کرده است</label><label class="check"><input name="done" type="checkbox"> این درس را خوانده‌ام</label><label>یادداشت / زمان‌بندی<input name="note" placeholder="مثلاً امتحان چهارشنبه"></label><div class="dialog-actions"><button class="secondary" value="cancel">انصراف</button><button class="primary" id="saveSubject" value="save">ذخیره</button></div></form></dialog>
-<script src="app.js"></script>
-</body></html>
+  <header class="top">
+    <div><h1>🌱 درس‌یار</h1><p>فروشگاه امتیازی و مدیریت جایزه‌ها</p></div>
+    <div class="points">امتیاز دانش‌آموز: <strong id="balance">۰</strong></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="store">🎁 فروشگاه دانش‌آموز</button>
+    <button class="tab" data-tab="admin">⚙️ مدیریت جایزه‌ها</button>
+    <button class="tab" data-tab="requests">📨 درخواست‌ها</button>
+  </nav>
+
+  <main>
+    <section id="store" class="panel active">
+      <div class="section-head">
+        <div><h2>جایزه‌ها</h2><p>با امتیازهایت جایزه انتخاب کن.</p></div>
+      </div>
+      <div id="storeGrid" class="grid"></div>
+      <p id="emptyStore" class="empty">هنوز جایزه‌ای اضافه نشده است.</p>
+    </section>
+
+    <section id="admin" class="panel">
+      <h2>افزودن جایزه جدید</h2>
+      <p class="hint">عکس، نام و امتیاز موردنیاز را خودت تعیین کن.</p>
+      <form id="prizeForm" class="form">
+        <input type="hidden" id="editId">
+        <label>نام جایزه<input id="name" required maxlength="60" placeholder="مثلاً دوچرخه"></label>
+        <label>امتیاز موردنیاز<input id="cost" required type="number" min="1" step="1" placeholder="مثلاً ۲۵۰۰"></label>
+        <label>تعداد موجودی<input id="stock" type="number" min="0" step="1" value="1"></label>
+        <label>توضیحات<textarea id="description" rows="2" placeholder="توضیح کوتاه درباره جایزه"></textarea></label>
+        <label>عکس جایزه<input id="photo" type="file" accept="image/*"></label>
+        <div id="photoPreview" class="preview">پیش‌نمایش عکس</div>
+        <div class="actions">
+          <button class="primary" type="submit" id="saveBtn">➕ افزودن جایزه</button>
+          <button class="secondary" type="button" id="cancelEdit" hidden>لغو ویرایش</button>
+        </div>
+      </form>
+      <h3>جایزه‌های ثبت‌شده</h3>
+      <div id="adminList" class="admin-list"></div>
+    </section>
+
+    <section id="requests" class="panel">
+      <h2>درخواست‌های دریافت جایزه</h2>
+      <p class="hint">درخواست جایزه واقعی تا زمان تأیید مدیر، قطعی نیست.</p>
+      <div id="requestList" class="admin-list"></div>
+    </section>
+  </main>
+  <footer>نسخه آزمایشی درس‌یار · اطلاعات این نسخه فقط در همین مرورگر ذخیره می‌شود.</footer>
+  <script src="app.js"></script>
+</body>
+</html>

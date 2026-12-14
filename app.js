@@ -1,44 +1,84 @@
-const DEFAULT_SUBJECTS=["قرآن","پیام‌های آسمان","فارسی","نگارش","عربی","زبان انگلیسی","ریاضی","علوم تجربی","مطالعات اجتماعی","کار و فناوری","تفکر و سبک زندگی","فرهنگ و هنر","تربیت بدنی"];
-const $=s=>document.querySelector(s), fa=n=>new Intl.NumberFormat("fa-IR").format(n);
-const load=()=>{try{return JSON.parse(localStorage.getItem("hamyar8"))||null}catch{return null}};
-let db=load()||{subjects:DEFAULT_SUBJECTS.map((name,i)=>({id:"s"+i,name,taught:false,done:false,note:""})),resources:[],exams:[]};
-function save(){localStorage.setItem("hamyar8",JSON.stringify(db));render()}
-function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function subjectName(id){return db.subjects.find(x=>x.id===id)?.name||"درس حذف‌شده"}
-function go(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===page));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===page));window.scrollTo(0,0)}
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>go(b.dataset.page));
-document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+const $ = id => document.getElementById(id);
+const fa = n => Number(n).toLocaleString('fa-IR');
+const KEY = 'darsyar_prize_manager_v1';
+let data = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+  balance: 0,
+  prizes: [
+    {id: crypto.randomUUID(), name:'دفتر نقاشی', cost:100, stock:5, description:'یک دفتر برای ایده‌های رنگارنگ', image:''},
+    {id: crypto.randomUUID(), name:'کلاس روباتیک', cost:1200, stock:2, description:'جایزه آموزشی؛ با تأیید والدین', image:''}
+  ],
+  requests:[]
+};
+let chosenImage = '';
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function escapeHTML(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function imageHTML(src,alt){return src?`<img src="${src}" alt="${escapeHTML(alt)}">`:`<div class="placeholder">🎁</div>`}
 function render(){
- const done=db.subjects.filter(s=>s.done).length,taught=db.subjects.filter(s=>s.taught).length,pct=db.subjects.length?Math.round(done/db.subjects.length*100):0;
- $("#statDone").textContent=fa(done);$("#statTaught").textContent=fa(taught);$("#progressLabel").textContent=fa(pct)+"٪";$("#progressBar").style.width=pct+"%";$("#progressText").textContent=`${fa(done)} درس از ${fa(db.subjects.length)} درس خوانده شده است.`;
- const avg=db.exams.length?Math.round(db.exams.reduce((a,e)=>a+e.score,0)/db.exams.length):null;$("#statAvg").textContent=avg===null?"—":fa(avg);
- const pending=db.subjects.filter(s=>!s.done);$("#pendingCount").textContent=fa(pending.length);$("#pendingList").innerHTML=pending.length?pending.slice(0,6).map(s=>`<div class="item"><div><h3>${esc(s.name)}</h3><p>${s.taught?"تدریس شده · ":"هنوز تدریس نشده · "}${esc(s.note||"نیازمند مطالعه")}</p></div><button class="secondary" onclick="editSubject('${s.id}')">پیگیری</button></div>`).join(""):'<div class="empty">آفرین! همه درس‌ها علامت‌گذاری شده‌اند 🎉</div>';
- const q=$("#subjectSearch").value.toLowerCase(),f=$("#subjectFilter").value;
- $("#subjectList").innerHTML=db.subjects.filter(s=>s.name.toLowerCase().includes(q)).filter(s=>f==="all"||(f==="taught"&&s.taught)||(f==="untaught"&&!s.taught)||(f==="done"&&s.done)||(f==="todo"&&!s.done)).map(s=>`<article class="subject-card"><h3>${esc(s.name)}</h3><div class="chips"><span class="chip ${s.taught?"ok":"no"}">${s.taught?"تدریس شده":"تدریس نشده"}</span><span class="chip ${s.done?"ok":"no"}">${s.done?"خوانده‌ام":"نخوانده‌ام"}</span></div><p class="muted">${esc(s.note||"بدون یادداشت")}</p><button onclick="editSubject('${s.id}')">ویرایش وضعیت</button></article>`).join("")||'<div class="empty">درسی پیدا نشد.</div>';
- const opts=db.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");["resourceSubject","examSubject"].forEach(id=>$( "#"+id).innerHTML=opts);
- const rs=$("#resourceSearch").value.toLowerCase(),rf=$("#resourceFilter").value;
- $("#resourceList").innerHTML=db.resources.filter(r=>(r.title+" "+r.unit+" "+r.body).toLowerCase().includes(rs)).filter(r=>rf==="all"||r.kind===rf).map(r=>`<div class="item"><div><h3>${esc(r.title)}</h3><p>${esc(subjectName(r.subject))} · ${esc(r.kind)} · ${esc(r.unit||"بدون محدوده")}${r.fileName?" · 📎 "+esc(r.fileName):""}</p>${r.body?`<p>${esc(r.body.slice(0,140))}</p>`:""}</div><div class="item-actions"><button class="secondary" onclick="viewResource('${r.id}')">مشاهده</button><button class="secondary danger" onclick="deleteResource('${r.id}')">حذف</button></div></div>`).join("")||'<div class="empty">هنوز منبعی ثبت نشده است.</div>';
- $("#reportCount").textContent=fa(db.exams.length);$("#reportBest").textContent=db.exams.length?fa(Math.max(...db.exams.map(e=>e.score))):"—";$("#reportAvg").textContent=avg===null?"—":fa(avg);
- $("#examHistory").innerHTML=db.exams.slice().reverse().map(e=>`<div class="item"><div><h3>${esc(subjectName(e.subject))} · ${esc(e.title)}</h3><p>${new Date(e.date).toLocaleString("fa-IR")} · ${fa(e.correct)} از ${fa(e.total)} پاسخ صحیح</p></div><strong>${fa(e.score)} از ۱۰۰</strong></div>`).join("")||'<div class="empty">هنوز آزمونی ثبت نشده است.</div>';
+  $('balance').textContent=fa(data.balance);
+  $('storeGrid').innerHTML=data.prizes.filter(p=>p.stock>0).map(p=>`
+    <article class="prize">${imageHTML(p.image,p.name)}<div class="prize-body">
+      <h3>${escapeHTML(p.name)}</h3><div class="desc">${escapeHTML(p.description||'')}</div>
+      <div class="cost">⭐ ${fa(p.cost)} امتیاز</div><div class="stock">موجودی: ${fa(p.stock)}</div>
+      <button class="primary" onclick="requestPrize('${p.id}')" ${data.balance<p.cost?'disabled title="امتیاز کافی نیست"':''}>درخواست جایزه</button>
+    </div></article>`).join('');
+  $('emptyStore').textContent=data.prizes.some(p=>p.stock>0)?'':'هنوز جایزه‌ای برای نمایش وجود ندارد.';
+  $('adminList').innerHTML=data.prizes.map(p=>`<div class="admin-row">
+    ${p.image?`<img src="${p.image}" alt="">`:'<div class="placeholder">🎁</div>'}
+    <div class="grow"><strong>${escapeHTML(p.name)}</strong><p>${fa(p.cost)} امتیاز · موجودی ${fa(p.stock)}</p></div>
+    <div class="actions"><button class="secondary" onclick="editPrize('${p.id}')">ویرایش</button><button class="danger" onclick="deletePrize('${p.id}')">حذف</button></div>
+  </div>`).join('') || '<p class="empty">جایزه‌ای ثبت نشده است.</p>';
+  $('requestList').innerHTML=data.requests.map(r=>`<div class="admin-row">
+    <div class="grow"><strong>${escapeHTML(r.name)}</strong><p>${fa(r.cost)} امتیاز · وضعیت: ${r.status==='approved'?'تأییدشده':r.status==='rejected'?'ردشده':'در انتظار تأیید'}</p></div>
+    ${r.status==='pending'?`<div class="actions"><button class="approve" onclick="approveRequest('${r.id}')">تأیید</button><button class="danger" onclick="rejectRequest('${r.id}')">رد درخواست</button></div>`:''}
+  </div>`).join('') || '<p class="empty">هنوز درخواستی ثبت نشده است.</p>';
 }
-$("#subjectSearch").oninput=render;$("#subjectFilter").onchange=render;$("#resourceSearch").oninput=render;$("#resourceFilter").onchange=render;
-$("#addSubject").onclick=()=>{ $("#subjectForm").reset();$("#subjectForm [name=id]").value="";$("#dialogTitle").textContent="افزودن درس";$("#subjectDialog").showModal()};
-window.editSubject=id=>{let s=db.subjects.find(x=>x.id===id);if(!s)return;let f=$("#subjectForm");f.reset();f.elements.id.value=id;f.elements.name.value=s.name;f.elements.taught.checked=s.taught;f.elements.done.checked=s.done;f.elements.note.value=s.note||"";$("#dialogTitle").textContent="وضعیت درس";$("#subjectDialog").showModal()};
-$("#subjectForm").onsubmit=e=>{if(e.submitter?.value!=="save")return;e.preventDefault();let f=e.target,id=f.elements.id.value,s=db.subjects.find(x=>x.id===id);if(s)Object.assign(s,{name:f.elements.name.value.trim(),taught:f.elements.taught.checked,done:f.elements.done.checked,note:f.elements.note.value});else db.subjects.push({id:"s"+Date.now(),name:f.elements.name.value.trim(),taught:f.elements.taught.checked,done:f.elements.done.checked,note:f.elements.note.value});$("#subjectDialog").close();save()};
-$("#resourceForm [name=kind]").onchange=e=>$("#questionFields").classList.toggle("hidden",e.target.value!=="سؤال آزمون");
-$("#resourceForm").onsubmit=async e=>{e.preventDefault();let f=e.target,file=f.elements.file.files[0],fileData=null;if(file){if(file.size>8*1024*1024){alert("حجم فایل باید کمتر از ۸ مگابایت باشد.");return}fileData=await fileToData(file)}db.resources.push({id:"r"+Date.now(),title:f.elements.title.value,subject:f.elements.subject.value,kind:f.elements.kind.value,unit:f.elements.unit.value,body:f.elements.body.value,options:f.elements.kind.value==="سؤال آزمون"?[f.elements.opt0.value,f.elements.opt1.value,f.elements.opt2.value,f.elements.opt3.value]:[],answer:f.elements.kind.value==="سؤال آزمون"?Number(f.elements.answer.value):null,fileName:file?.name||"",fileData});f.reset();save();alert("منبع ذخیره شد.")};
-function fileToData(file){return new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
-window.deleteResource=id=>{if(confirm("این منبع حذف شود؟")){db.resources=db.resources.filter(r=>r.id!==id);save()}};
-window.viewResource=id=>{let r=db.resources.find(x=>x.id===id);if(!r)return;let w=window.open();if(!w){alert("برای مشاهده فایل، اجازه بازشدن پنجره را بده.");return}w.document.write(`<meta charset="utf-8"><title>${esc(r.title)}</title><body dir="rtl" style="font:16px Tahoma;max-width:800px;margin:40px auto;padding:20px"><h2>${esc(r.title)}</h2><p>${esc(subjectName(r.subject))} · ${esc(r.kind)} · ${esc(r.unit)}</p><p style="white-space:pre-wrap">${esc(r.body)}</p>${r.fileData?`<a download="${esc(r.fileName)}" href="${r.fileData}">دریافت فایل پیوست: ${esc(r.fileName)}</a>`:""}</body>`);w.document.close()};
-$("#examScope").onchange=()=>$("#unitWrap").classList.toggle("hidden",$("#examScope").value!=="unit");
-let activeQuiz=null,tick=null;
-$("#examSetup").onsubmit=e=>{e.preventDefault();let sid=$("#examSubject").value,unit=$("#examUnit").value.trim(),scope=$("#examScope").value;let bank=db.resources.filter(r=>r.subject===sid&&r.kind==="سؤال آزمون"&&r.options?.length===4&&r.options.every(x=>x.trim())&&(scope!=="unit"||r.unit===unit));if(!bank.length){$("#quizArea").innerHTML='<div class="panel empty">برای این درس هنوز سؤال آزمون ثبت نکرده‌ای. از بخش کتابخانه، سؤال‌ها را با نوع «سؤال آزمون» اضافه کن.</div>';return}let qs=bank.sort(()=>Math.random()-.5).slice(0,Math.min(+$("#examCount").value,bank.length));activeQuiz={sid,qs,answers:{},seconds:+$("#examMinutes").value*60};renderQuiz()};
-function renderQuiz(){clearInterval(tick);let q=activeQuiz;$("#quizArea").innerHTML=`<div class="panel"><div class="section-head"><h2>آزمون ${esc(subjectName(q.sid))}</h2><span class="timer" id="timer"></span></div><p class="muted">${fa(q.qs.length)} سؤال · پاسخ‌ها را انتخاب کن.</p><div id="questions">${q.qs.map((r,i)=>`<article class="quiz-card"><b>سؤال ${fa(i+1)}: ${esc(r.body||r.title)}</b>${(r.options||[]).map((x,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${q.answers[i]==j?"checked":""}>${["الف","ب","ج","د"][j]}. ${esc(x)}</label>`).join("")}</article>`).join("")}</div><button class="primary" id="finishQuiz">پایان آزمون و ثبت کارنامه</button></div>`;
- q.qs.forEach((_,i)=>document.querySelectorAll(`[name=q${i}]`).forEach(el=>el.onchange=()=>q.answers[i]=el.value));
- const update=()=>{let m=Math.floor(q.seconds/60),s=q.seconds%60;let el=$("#timer");if(el)el.textContent=`${fa(m)}:${fa(String(s).padStart(2,"0"))}`;if(q.seconds<=0){clearInterval(tick);finishQuiz()}q.seconds--};update();tick=setInterval(update,1000);$("#finishQuiz").onclick=finishQuiz}
-function finishQuiz(){if(!activeQuiz)return;clearInterval(tick);let q=activeQuiz;let correct=q.qs.filter((r,i)=>String(q.answers[i])===String(r.answer)).length;let score=Math.round(correct/q.qs.length*100);db.exams.push({id:"e"+Date.now(),subject:q.sid,title:"آزمون تمرینی",date:new Date().toISOString(),correct,total:q.qs.length,score});activeQuiz=null;$("#quizArea").innerHTML=`<div class="panel"><h2>نتیجه آزمون 🎉</h2><div class="stats"><article><strong>${fa(score)}</strong><span>نمره از ۱۰۰</span></article><article><strong>${fa(correct)}</strong><span>پاسخ صحیح</span></article><article><strong>${fa(q.qs.length-correct)}</strong><span>پاسخ نادرست / بی‌پاسخ</span></article></div><button class="primary" onclick="go('report')">مشاهده کارنامه</button></div>`;save()}
-$("#exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify(db)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="hamyar8-backup.json";a.click();URL.revokeObjectURL(a.href)};
-$("#importFile").onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let data=JSON.parse(await file.text());if(!Array.isArray(data.subjects)||!Array.isArray(data.resources)||!Array.isArray(data.exams))throw 0;if(confirm("اطلاعات فعلی با پشتیبان جایگزین شود؟")){db=data;save();alert("بازیابی انجام شد.")}}catch{alert("فایل پشتیبان معتبر نیست.")}e.target.value=""};
-let installPrompt;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("#installBtn").hidden=false});$("#installBtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#installBtn").hidden=true}};
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+function requestPrize(id){
+  const p=data.prizes.find(x=>x.id===id); if(!p||p.stock<1||data.balance<p.cost)return;
+  if(!confirm(`درخواست «${p.name}» با ${fa(p.cost)} امتیاز ثبت شود؟ امتیاز پس از تأیید مدیر کسر می‌شود.`))return;
+  data.requests.unshift({id:crypto.randomUUID(),prizeId:id,name:p.name,cost:p.cost,status:'pending'});
+  save();alert('درخواست ثبت شد و منتظر تأیید مدیر است.');
+}
+function approveRequest(id){
+  const r=data.requests.find(x=>x.id===id); if(!r||r.status!=='pending')return;
+  const p=data.prizes.find(x=>x.id===r.prizeId);
+  if(data.balance<r.cost){alert('امتیاز دانش‌آموز کافی نیست.');return}
+  if(!p||p.stock<1){alert('موجودی این جایزه کافی نیست.');return}
+  data.balance-=r.cost;p.stock--;r.status='approved';save();
+}
+function rejectRequest(id){const r=data.requests.find(x=>x.id===id);if(r){r.status='rejected';save()}}
+function editPrize(id){
+  const p=data.prizes.find(x=>x.id===id);if(!p)return;
+  $('editId').value=p.id;$('name').value=p.name;$('cost').value=p.cost;$('stock').value=p.stock;$('description').value=p.description||'';
+  chosenImage=p.image||'';showPreview();$('saveBtn').textContent='ذخیره تغییرات';$('cancelEdit').hidden=false;
+  document.querySelector('[data-tab="admin"]').click();window.scrollTo({top:0,behavior:'smooth'});
+}
+function deletePrize(id){if(confirm('این جایزه حذف شود؟')){data.prizes=data.prizes.filter(p=>p.id!==id);save()}}
+function resetForm(){
+  $('prizeForm').reset();$('editId').value='';$('stock').value=1;chosenImage='';showPreview();
+  $('saveBtn').textContent='➕ افزودن جایزه';$('cancelEdit').hidden=true;
+}
+function showPreview(){$('photoPreview').innerHTML=chosenImage?`<img src="${chosenImage}" alt="پیش‌نمایش جایزه">`:'پیش‌نمایش عکس'}
+$('photo').addEventListener('change',e=>{
+  const file=e.target.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')){alert('لطفاً فایل تصویری انتخاب کن.');return}
+  const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{
+    const canvas=document.createElement('canvas');const scale=Math.min(1,800/Math.max(img.width,img.height));
+    canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    chosenImage=canvas.toDataURL('image/jpeg',.78);showPreview();
+  };img.src=reader.result};reader.readAsDataURL(file);
+});
+$('prizeForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=$('editId').value, old=data.prizes.find(p=>p.id===id);
+  const p={id:id||crypto.randomUUID(),name:$('name').value.trim(),cost:Number($('cost').value),stock:Number($('stock').value),description:$('description').value.trim(),image:chosenImage||(old?.image||'')};
+  if(!p.name||p.cost<1||p.stock<0){alert('اطلاعات جایزه را بررسی کن.');return}
+  if(old)data.prizes=data.prizes.map(x=>x.id===id?p:x);else data.prizes.unshift(p);
+  resetForm();save();alert('جایزه ذخیره شد.');
+});
+$('cancelEdit').addEventListener('click',resetForm);
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');$(btn.dataset.tab).classList.add('active');
+}));
 render();
